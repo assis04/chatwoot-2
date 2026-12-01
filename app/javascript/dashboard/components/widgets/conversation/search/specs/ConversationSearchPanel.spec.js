@@ -145,6 +145,45 @@ describe('ConversationSearchPanel', () => {
     wrapper.unmount();
   });
 
+  it('says it is searching, not that nothing was found, while waiting to search', async () => {
+    const wrapper = mountPanel();
+    await wrapper.find('input').setValue('orcamento');
+
+    expect(search).not.toHaveBeenCalled();
+    expect(wrapper.find('[role="status"]').text()).toBe(
+      'CONVERSATION.SEARCH_IN_CONVERSATION.SEARCHING'
+    );
+    wrapper.unmount();
+  });
+
+  it('does not stay open for the next conversation after leaving the screen', () => {
+    const { isOpen } = useConversationSearch();
+    const wrapper = mountPanel();
+    expect(isOpen.value).toBe(true);
+
+    wrapper.unmount();
+
+    expect(isOpen.value).toBe(false);
+  });
+
+  it('does not jump or alert when the search was closed while loading', async () => {
+    let finishLoading;
+    dispatch.mockReturnValue(
+      new Promise(resolve => {
+        finishLoading = resolve;
+      })
+    );
+    const wrapper = mountPanel();
+    await typeTerm(wrapper, 'orcamento');
+    await wrapper.find('input').trigger('keydown', { key: 'Enter' });
+    useConversationSearch().close();
+    finishLoading(false);
+    await flushPromises();
+
+    expect(useAlert).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it('closes with Escape', async () => {
     const { isOpen } = useConversationSearch();
     const wrapper = mountPanel();

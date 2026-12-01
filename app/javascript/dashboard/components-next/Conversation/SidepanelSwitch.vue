@@ -33,9 +33,12 @@ const isCopilotPanelOpen = computed(
 );
 
 const toggleConversationSidebarToggle = () => {
+  // Le ANTES de fechar a busca: com ela aberta o contato esta encoberto, entao
+  // o atalho tem que traze-lo de volta, e nao esconder os dois paineis.
+  const shouldOpenContact = !isContactSidebarOpen.value;
   closeConversationSearch();
   updateUISettings({
-    is_contact_sidebar_open: !isContactSidebarOpen.value,
+    is_contact_sidebar_open: shouldOpenContact,
     is_copilot_panel_open: false,
   });
 };

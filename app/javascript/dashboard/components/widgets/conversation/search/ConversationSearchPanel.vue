@@ -49,7 +49,7 @@ const snippetSegments = (text, query) => {
 const { t, locale } = useI18n();
 const store = useStore();
 const { width: windowWidth } = useWindowSize();
-const { close, focusRequest } = useConversationSearch();
+const { isOpen, close, focusRequest } = useConversationSearch();
 
 const inputRef = ref(null);
 const listRef = ref(null);
@@ -126,8 +126,10 @@ const decoratedResults = computed(() =>
   }))
 );
 
+// Vale tambem durante a espera da digitacao (debounce): ainda nao buscou, entao
+// nao pode dizer "nenhuma mensagem encontrada".
 const isSearchingNewTerm = computed(
-  () => isLoading.value && searchedTerm.value !== trimmedTerm.value
+  () => searchedTerm.value !== trimmedTerm.value
 );
 
 const statusText = computed(() => {
@@ -244,6 +246,8 @@ const jumpTo = async (result, index) => {
       conversationId: props.currentChat.id,
       messageId: result.id,
     });
+    // Fechou a busca (ou trocou de conversa) enquanto carregava.
+    if (!isOpen.value) return;
     const element = found ? await waitForMessageElement(result.id) : null;
     if (!element) {
       useAlert(t('CONVERSATION.SEARCH_IN_CONVERSATION.JUMP_ERROR'));
@@ -308,6 +312,7 @@ const clearTerm = () => {
 
 watch(term, () => {
   clearTimeout(debounceTimer);
+  hasError.value = false;
   debounceTimer = setTimeout(() => runSearch(trimmedTerm.value), DEBOUNCE_MS);
 });
 
@@ -324,6 +329,9 @@ onMounted(focusInput);
 onBeforeUnmount(() => {
   clearTimeout(debounceTimer);
   controller?.abort();
+  // Saiu da tela sem trocar de conversa: o estado e compartilhado e ficaria
+  // aberto para a proxima conversa.
+  close();
 });
 </script>
 
